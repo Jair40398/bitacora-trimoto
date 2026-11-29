@@ -90,3 +90,17 @@ to anon;
 insert into public.acceso(id, clave_hash) values (1, extensions.crypt('CAMBIA-ESTA-CLAVE', extensions.gen_salt('bf')))
 on conflict (id) do update set clave_hash = excluded.clave_hash;
 -- Para cambiarla después, vuelve a correr SOLO este último bloque con la clave nueva.
+
+-- Completar el retorno de un parte (hora, batería de retorno, carga, observaciones)
+create or replace function public.cerrar_parte(p_clave text, p_id uuid, p jsonb) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not _ok(p_clave) then raise exception 'clave incorrecta'; end if;
+  update partes set
+    hr = coalesce(nullif(p->>'hr','')::time, hr),
+    br = coalesce(nullif(p->>'br','')::int, br),
+    c4 = coalesce((p->>'c4')::boolean, c4),
+    ob = case when nullif(p->>'ob','') is null then ob else left(coalesce(ob||' | ','')||(p->>'ob'),1000) end
+  where id = p_id;
+end $$;
+grant execute on function public.cerrar_parte(text, uuid, jsonb) to anon;
