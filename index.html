@@ -67,6 +67,14 @@ button.sec{width:auto;min-height:0;margin:0;padding:6px 12px;font-size:13px;font
 svg .ln{fill:none;stroke:var(--bd2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 svg .dot{fill:var(--sf2);stroke:var(--bd2);stroke-width:1.5;cursor:pointer}
 svg .dot.ok{fill:var(--ac);stroke:var(--ac)}svg .dot.pen{fill:var(--bad);stroke:var(--bad);animation:beat 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.bt{display:flex;gap:6px;margin:0 0 4px}
+.bt button{flex:1;min-height:46px;margin:0;padding:0;background:var(--sf2);color:var(--mu);border:1px solid var(--bd2);border-radius:6px;font-size:13px;font-weight:600}
+.bt button.on{background:var(--ac);border-color:var(--ac);color:#06281b}
+.bt button.on.r{background:var(--bad);border-color:var(--bad);color:#fff}
+.mini{display:inline-flex;gap:2px;vertical-align:middle;margin-right:6px}
+.mini i{width:11px;height:9px;border-radius:2px;background:var(--bd2)}
+.mini i.on{background:var(--ac)}.mini i.on.r{background:var(--bad)}
+.cta.dis{opacity:.85;pointer-events:none;background:var(--ok);color:var(--act);border:1px solid var(--act)}
 @keyframes beat{50%{transform:scale(1.18);opacity:.75}}
 svg text{fill:var(--mu);font-size:9px;text-anchor:middle;pointer-events:none;font-family:ui-sans-serif,system-ui,Arial,sans-serif}svg text.n{fill:#06281b;font-weight:700;font-size:10px}
 .chips{display:flex;gap:6px;overflow-x:auto;margin:12px 0;padding-bottom:2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
@@ -211,13 +219,22 @@ function fld(lb,type,at){var w=el("div");w.appendChild(el("label",null,lb));var 
 function chk(lb,on){var l=el("label"),i=el("input");i.type="checkbox";i.checked=on;l.appendChild(i);l.appendChild(document.createTextNode(lb));
   var f=function(){l.classList.toggle("on",i.checked)};i.addEventListener("change",f);f();return {l:l,i:i}}
 function alertas(r){var a=[];if(+r.kg>MAXKG)a.push("sobrecarga ("+r.kg+" kg)");if(r.br!=null&&r.br!==""&&+r.br<MINBAT)a.push("batería baja al volver");if(!r.c1)a.push("frenos");if(!r.c2)a.push("luces");if(!r.c3)a.push("llantas");return a}
+var NIV=[[0,"Roja"],[25,"25%"],[50,"50%"],[75,"75%"],[100,"100%"]];
+function nb(v){v=+v;return v<25?0:Math.min(4,Math.floor(v/25))}
+function bl(v){var n=nb(v);return n===0?"roja (menos de 25 %)":NIV[n][1].replace("%"," %")}
+function mini(v){var n=nb(v),w=el("span","mini");for(var i=0;i<5;i++){var b=el("i",i<=n?"on"+(n===0?" r":""):"");w.appendChild(b)}return w}
+function bat(lb,ini){var w=el("div");w.appendChild(el("label",null,lb));var row=el("div","bt"),val=ini==null?null:ini,bs=[];
+  NIV.forEach(function(n,i){var b=el("button",null,n[1]);b.type="button";b.onclick=function(){val=n[0];paint()};bs.push(b);row.appendChild(b)});
+  function paint(){var k=val==null?-1:nb(val);bs.forEach(function(b,i){b.className=i<=k?"on"+(k===0?" r":""):""})}
+  paint();w.appendChild(row);w.appendChild(el("div","note","Marca hasta dónde llega la barra del tablero. Roja = menos de 25 %."));return {w:w,get:function(){return val==null?"":val}}}
 function hace(fe,hs){var t=new Date(fe+"T"+(hs||"00:00:00")),m=Math.round((Date.now()-t)/60000);if(isNaN(m)||m<0)return "";if(m<60)return "hace "+m+" min";if(m<1440)return "hace "+Math.floor(m/60)+" h "+(m%60)+" min";return "desde el "+fmtF(fe)}
 
 // ---- Iniciar salida ----
 function openSalida(){
   var d=el("div"),mm=el("div");
   var op=fld("Operador","text",{list:"ops",autocomplete:"off",placeholder:"Tu nombre"});op.i.value=lsGet("op","");d.appendChild(op.w);
-  var g=el("div","g2"),bs=fld("Batería % de salida","number",{inputmode:"numeric",min:0,max:100}),kg=fld("Carga (kg)","number",{inputmode:"numeric",min:0});g.appendChild(bs.w);g.appendChild(kg.w);d.appendChild(g);
+  var bs=bat("Batería de salida (barras del tablero)");d.appendChild(bs.w);
+  var kg=fld("Carga (kg)","number",{inputmode:"numeric",min:0});d.appendChild(kg.w);
   var ds=fld("Destino o actividad","text",{placeholder:"Ej: plataforma 38"});d.appendChild(ds.w);
   d.appendChild(el("label",null,"Revisión antes de salir (marca lo que está bien)"));
   var cg=el("div","chk"),c1=chk("Frenos",true),c2=chk("Luces",true),c3=chk("Llantas",true);cg.appendChild(c1.l);cg.appendChild(c2.l);cg.appendChild(c3.l);d.appendChild(cg);
@@ -226,9 +243,9 @@ function openSalida(){
   var bt=el("button",null,"Guardar salida");
   bt.onclick=function run(){
     mm.textContent="";var bad=function(t){mm.textContent="";mm.appendChild(el("div","msg bad",t))};
-    var r={op:op.i.value.trim(),fe:hoy(),hs:ahora(),hr:"",bs:bs.i.value,br:"",kg:kg.i.value,dst:ds.i.value.trim(),c1:c1.i.checked,c2:c2.i.checked,c3:c3.i.checked,c4:false,ob:ob.i.value.trim()};
+    var r={op:op.i.value.trim(),fe:hoy(),hs:ahora(),hr:"",bs:bs.get(),br:"",kg:kg.i.value,dst:ds.i.value.trim(),c1:c1.i.checked,c2:c2.i.checked,c3:c3.i.checked,c4:false,ob:ob.i.value.trim()};
     if(!r.op){bad("Escribe tu nombre.");return}
-    if(r.bs===""){bad("Escribe el porcentaje de batería de salida.");return}
+    if(r.bs===""){bad("Marca cuántas barras de batería tiene la moto.");return}
     if(!needKey(run))return;
     lsSet("op",r.op);
     rpc("guardar_parte",{p:r}).then(function(){closeSheet();var a=alertas(r);msg("avisoI",a.length?"Salida guardada. Atención: "+a.join(", ")+".":"Salida guardada. Buen recorrido.",a.length>0);return cargar()}).catch(function(e){bad(errTxt(e))});
@@ -240,15 +257,16 @@ function openSalida(){
 function openRetorno(rec){
   var d=el("div"),mm=el("div");
   d.appendChild(el("div","sub",(rec.op||"Sin nombre")+" · salió "+fmtF(rec.fe)+" a las "+hhmm(rec.hs)));
-  var g=el("div","g2"),br=fld("Batería % al volver","number",{inputmode:"numeric",min:0,max:100}),hr=fld("Hora de retorno","time");hr.i.value=ahora();g.appendChild(br.w);g.appendChild(hr.w);d.appendChild(g);
-  var cg=el("div","chk two"),c4=chk("Cargué la batería",false);cg.appendChild(c4.l);cg.style.marginTop="12px";d.appendChild(cg);
+  var br=bat("Batería al volver (barras del tablero)");d.appendChild(br.w);
+  var hr=fld("Hora de retorno","time");hr.i.value=ahora();hr.w.style.marginTop="12px";d.appendChild(hr.w);
+  var cg=el("div","chk two"),c4=chk("Voy a dejar la moto cargando",false);cg.appendChild(c4.l);cg.style.marginTop="12px";d.appendChild(cg);
   var ob=fld("Observaciones (opcional)","area");d.appendChild(ob.w);d.appendChild(mm);
   var bt=el("button",null,"Guardar retorno");
   bt.onclick=function run(){
     mm.textContent="";var bad=function(t){mm.textContent="";mm.appendChild(el("div","msg bad",t))};
-    if(br.i.value===""){bad("Escribe el porcentaje de batería al volver.");return}
+    if(br.get()===""){bad("Marca cuántas barras de batería tiene la moto.");return}
     if(!needKey(run))return;
-    var p={hr:hr.i.value||ahora(),br:br.i.value,c4:c4.i.checked,ob:ob.i.value.trim()};
+    var p={hr:hr.i.value||ahora(),br:br.get(),c4:c4.i.checked,ob:ob.i.value.trim()};
     rpc("cerrar_parte",{p_id:rec.id,p:p}).then(function(){closeSheet();var a=alertas({br:p.br,kg:0,c1:true,c2:true,c3:true});msg("avisoI",a.length?"Recorrido terminado. Atención: "+a.join(", ")+".":"Recorrido terminado.",a.length>0);return cargar()}).catch(function(e){bad(errTxt(e))});
   };
   d.appendChild(bt);openSheet("Terminar recorrido",d);
@@ -279,7 +297,7 @@ function renderHome(){
   if(cur){
     big.appendChild(el("span","st w"));big.appendChild(el("span",null,"En ruta"));H.appendChild(big);
     var l1=el("div","line");l1.appendChild(el("b",null,cur.op||"Sin nombre"));l1.appendChild(document.createTextNode(" salió a las "+hhmm(cur.hs)+" · "+hace(cur.fe,cur.hs)));H.appendChild(l1);
-    var l2=[];if(cur.bs!=null)l2.push("Batería de salida "+cur.bs+" %");if(cur.kg!=null)l2.push(cur.kg+" kg");if(cur.dst)l2.push(cur.dst);
+    var l2=[];if(cur.bs!=null)l2.push("Batería de salida: "+bl(cur.bs));if(cur.kg!=null)l2.push(cur.kg+" kg");if(cur.dst)l2.push(cur.dst);
     if(l2.length)H.appendChild(el("div","line",l2.join(" · ")));
     alertas(cur).forEach(function(x){H.appendChild(el("span","b bad",x))});
     if(abiertas.length>1)H.appendChild(el("div","note","Hay "+(abiertas.length-1)+" recorrido(s) anteriores sin cerrar. Ciérralos desde Historial."));
@@ -287,8 +305,15 @@ function renderHome(){
   }else{
     big.appendChild(el("span","st"));big.appendChild(el("span",null,"Disponible"));H.appendChild(big);
     var last=S.rows[0];
+    var carg=last&&last.hr&&last.c4;
+    if(carg){big.firstChild.className="st w";big.lastChild.textContent="Cargando";
+      var lc=el("div","line");lc.appendChild(el("b",null,last.op||"Sin nombre"));lc.appendChild(document.createTextNode(" la dejó cargando · volvió a las "+hhmm(last.hr)+" del "+fmtF(last.fe)));H.appendChild(lc);
+      var lb=el("div","line");lb.appendChild(document.createTextNode("Batería al volver: "));lb.appendChild(mini(last.br));lb.appendChild(document.createTextNode(bl(last.br)));H.appendChild(lb);
+      H.appendChild(el("div","note","Se carga toda la noche. Desconéctala al día siguiente."));
+      var cb=el("button","cta dis","Se está dejando cargando la moto");H.appendChild(cb);
+      var ds=el("button","sec","Ya la desconecté · Iniciar salida");ds.style.marginTop="10px";ds.onclick=openSalida;H.appendChild(ds);return}
     if(last){var l=el("div","line");l.appendChild(document.createTextNode("Último recorrido: "));l.appendChild(el("b",null,last.op||"Sin nombre"));l.appendChild(document.createTextNode(", "+fmtF(last.fe)));H.appendChild(l);
-      if(last.br!=null)H.appendChild(el("div","line","Batería al volver: "+last.br+" %"))}
+      if(last.br!=null){var lb2=el("div","line");lb2.appendChild(document.createTextNode("Batería al volver: "));lb2.appendChild(mini(last.br));lb2.appendChild(document.createTextNode(bl(last.br)));H.appendChild(lb2)}}
     else H.appendChild(el("div","line","Todavía no hay recorridos registrados."));
     var b2=el("button","cta","Iniciar salida");b2.onclick=openSalida;H.appendChild(b2);
   }
@@ -383,16 +408,16 @@ function renderH(){
   names.forEach(function(n){var o=el("option",null,n+" ("+ops[n]+")");o.value=n;f.appendChild(o)});f.value=names.indexOf(cur)>=0?cur:"";
   var sel=f.value?rows.filter(function(r){return r.op===f.value}):rows;
   var kg=0,cons=0,nc=0;sel.forEach(function(r){kg+=(+r.kg||0);if(r.bs!=null&&r.br!=null){cons+=(r.bs-r.br);nc++}});
-  $("resumen").textContent=sel.length+" recorridos · "+kg.toLocaleString("es-PE")+" kg"+(nc?" · consumo promedio "+Math.round(cons/nc)+" % de batería":"");
+  $("resumen").textContent=sel.length+" recorridos · "+kg.toLocaleString("es-PE")+" kg"+(nc?" · consumo promedio "+(Math.round(cons/nc/25*10)/10)+" barras":"");
   var L=$("lista");L.textContent="";
   if(!sel.length){L.appendChild(el("div","meta","Todavía no hay recorridos. Inicia uno desde Inicio."));return}
   var last="";
   sel.slice(0,120).forEach(function(r){
     if(r.fe!==last){last=r.fe;L.appendChild(el("div","dayh",diaLbl(r.fe)))}
     var it=el("div","item"),h=el("div","ih");h.appendChild(el("span",null,r.op||"Sin nombre"));h.appendChild(el("span",null,hhmm(r.hs)+" → "+(r.hr?hhmm(r.hr):"en ruta")));it.appendChild(h);
-    var m=[];if(r.bs!=null)m.push("batería "+r.bs+" % → "+(r.br==null?"--":r.br+" %"));if(r.kg!=null)m.push(r.kg+" kg");
+    var m=[];if(r.bs!=null)m.push("batería "+bl(r.bs)+" → "+(r.br==null?"--":bl(r.br)));if(r.kg!=null)m.push(r.kg+" kg");
     if(m.length)it.appendChild(el("div","meta",m.join(" · ")));if(r.dst)it.appendChild(el("div","meta",r.dst));
-    alertas(r).forEach(function(x){it.appendChild(el("span","b bad",x))});if(r.c4)it.appendChild(el("span","b","Cargó batería"));
+    alertas(r).forEach(function(x){it.appendChild(el("span","b bad",x))});if(r.c4)it.appendChild(el("span","b","Se dejó cargando"));
     if(!r.hr)it.appendChild(el("span","b warn","Sin retorno"));
     if(r.ob)it.appendChild(el("div","meta","Obs.: "+r.ob));
     var row=el("div","row");row.style.marginTop="6px";
