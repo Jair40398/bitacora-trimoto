@@ -307,14 +307,20 @@ function openFalla(sis){
 }
 
 // ---- Desconectar carga ----
-function desconectada(last){var t=Date.parse(last.created_at)||0;
-  if((lsGet("desc",0)||0)>t)return true;
-  return S.mant.some(function(m){return m.tipo==="desconexion"&&Date.parse(m.created_at)>t})}
+function estadoCarga(){
+  var st=0,src=null,rec=null,un=lsGet("desc",0)||0;
+  S.mant.forEach(function(m){var t=Date.parse(m.created_at)||0;
+    if(m.tipo==="carga"&&t>st){st=t;src="mant";rec=m}
+    if(m.tipo==="desconexion"&&t>un)un=t});
+  S.rows.forEach(function(r){var tc=Date.parse(r.created_at)||0;if(tc>un)un=tc});
+  S.rows.forEach(function(r){if(r.c4&&r.hr){var t=Date.parse(r.fe+"T"+hhmm(r.hr)+":00")||0;if(t>st){st=t;src="parte";rec=r}}});
+  return {on:st>0&&st>un,src:src,rec:rec,ts:st};
+}
 function desconectar(run){
   if(!needKey(run))return;
-  rpc("guardar_mant",{p:{tipo:"desconexion",fe:hoy(),op:lsGet("op",""),psid:"",psit:""}}).then(function(){msg("avisoI","Moto desconectada. Ya está disponible.");return cargar()})
+  rpc("guardar_mant",{p:{tipo:"desconexion",fe:hoy(),op:lsGet("op",""),psid:"",psit:""}}).then(function(){msg("avisoI","Moto desconectada. Ya está disponible.");msg("avisoM","Moto desconectada.");return cargar()})
   .catch(function(e){
-    if(/tipo/i.test(e&&e.message||"")){lsSet("desc",Date.now());msg("avisoI","Moto desconectada (guardado solo en este celular).");renderAll()}
+    if(/tipo/i.test(e&&e.message||"")){lsSet("desc",Date.now());msg("avisoI","Moto desconectada (guardado solo en este celular).");msg("avisoM","Moto desconectada (guardado solo en este celular).");renderAll()}
     else msg("avisoI",errTxt(e),true)});
 }
 
@@ -335,13 +341,15 @@ function renderHome(){
   }else{
     big.appendChild(el("span","st"));big.appendChild(el("span",null,"Disponible"));H.appendChild(big);
     var last=S.rows[0];
-    var carg=last&&last.hr&&last.c4&&!desconectada(last);
+    var ec=estadoCarga(),carg=ec.on;
     if(carg){big.firstChild.className="st w";big.lastChild.textContent="Cargando";
-      var lc=el("div","line");lc.appendChild(el("b",null,last.op||"Sin nombre"));lc.appendChild(document.createTextNode(" la dejó cargando · volvió a las "+hhmm(last.hr)+" del "+fmtF(last.fe)));H.appendChild(lc);
-      var lb=el("div","line");lb.appendChild(document.createTextNode("Batería al volver: "));lb.appendChild(mini(last.br));lb.appendChild(document.createTextNode(bl(last.br)));H.appendChild(lb);
+      var rc=ec.rec,lc=el("div","line");
+      if(ec.src==="parte"){lc.appendChild(el("b",null,rc.op||"Sin nombre"));lc.appendChild(document.createTextNode(" la dejó cargando · volvió a las "+hhmm(rc.hr)+" del "+fmtF(rc.fe)));H.appendChild(lc);
+        if(rc.br!=null){var lb=el("div","line");lb.appendChild(document.createTextNode("Batería al volver: "));lb.appendChild(mini(rc.br));lb.appendChild(document.createTextNode(bl(rc.br)));H.appendChild(lb)}}
+      else{lc.appendChild(document.createTextNode("Conectada desde el "+fmtF(rc.fe)+(rc.op?" · "+rc.op:"")));H.appendChild(lc)}
       H.appendChild(el("div","note","Se carga toda la noche. Desconéctala al día siguiente."));
       var cb=el("button","cta dis","Se está dejando cargando la moto");H.appendChild(cb);
-      var ds=el("button","ghost","Ya la desconecté");ds.onclick=function run(){desconectar(run)};H.appendChild(ds);return}
+      var ds=el("button","ghost","Se desconectó");ds.onclick=function run(){desconectar(run)};H.appendChild(ds);return}
     if(last){var l=el("div","line");l.appendChild(document.createTextNode("Último recorrido: "));l.appendChild(el("b",null,last.op||"Sin nombre"));l.appendChild(document.createTextNode(", "+fmtF(last.fe)));H.appendChild(l);
       if(last.br!=null){var lb2=el("div","line");lb2.appendChild(document.createTextNode("Batería al volver: "));lb2.appendChild(mini(last.br));lb2.appendChild(document.createTextNode(bl(last.br)));H.appendChild(lb2)}}
     else H.appendChild(el("div","line","Todavía no hay recorridos registrados."));
@@ -358,11 +366,13 @@ function cuando(d){return d==null?"Sin registro":d<=0?"Hoy":d==1?"Ayer":"Hace "+
 function tarjeta(o){
   var c=el("div","card mc "+o.n),h=el("div","mh"),ic=el("div","ico");ic.innerHTML=o.ico;h.appendChild(ic);
   var t=el("div","tt");t.appendChild(el("b",null,o.tit));t.appendChild(el("span",null,o.sub));h.appendChild(t);
-  h.appendChild(el("span","est2",o.n==="bad"?"Vencido":o.n==="warn"?"Por vencer":"Al día"));c.appendChild(h);
+  h.appendChild(el("span","est2",o.est||(o.n==="bad"?"Vencido":o.n==="warn"?"Por vencer":"Al día")));c.appendChild(h);
   c.appendChild(el("div","fr",o.frase));
   var pr=el("div","prog"),bar=el("i");bar.style.width=(o.d==null?100:Math.max(4,Math.min(100,Math.round(o.d/o.lim*100))))+"%";pr.appendChild(bar);c.appendChild(pr);
   var pl=el("div","pl");pl.appendChild(el("span",null,o.d==null?"Sin registro":"Día "+Math.min(o.d,o.lim)+" de "+o.lim));pl.appendChild(el("span",null,o.d==null?"":(o.d>=o.lim?"Pasó el plazo":"Faltan "+(o.lim-o.d)+" d")));c.appendChild(pl);
   if(o.extra)c.appendChild(el("div","note",o.extra));
+  if(o.on){c.appendChild(el("button","cta dis","Se está dejando cargando"));
+    var u=el("button","ghost","Se desconectó");u.onclick=function run(){desconectar(run)};c.appendChild(u);return c}
   var b=el("button",o.n==="bad"||o.n==="warn"?null:"ghost",o.btn);b.onclick=o.go;c.appendChild(b);
   return c;
 }
@@ -378,10 +388,12 @@ function renderM(){
     frase:dl==null?"Todavía no hay calibración. Toca calibrar.":n1==="bad"?"Toca calibrar · "+cuando(dl).toLowerCase():"Calibradas · "+cuando(dl).toLowerCase(),
     extra:fuera?"La última medición quedó fuera de rango ("+ll.psid+" / "+ll.psit+" PSI).":"",
     btn:"Calibrar ahora",go:function(){openCalib(ll)}}));
-  M.appendChild(tarjeta({n:n2,ico:ICO.ca,tit:"Batería",sub:"Una vez por semana",d:dc,lim:7,
-    frase:dc==null?"Todavía no hay cargas registradas.":n2==="bad"?"Toca cargar · última "+cuando(dc).toLowerCase():"Cargada · "+cuando(dc).toLowerCase(),
-    extra:"Si marcas “Voy a dejar la moto cargando” al terminar un recorrido, la carga se cuenta sola."+(caAuto&&dc!=null?" La última se registró así.":""),
-    btn:"Registrar carga",go:function(){regM("carga")}}));
+  var ec=estadoCarga(),cur=S.rows.some(function(r){return !r.hr});
+  M.appendChild(tarjeta({n:ec.on?"":n2,est:ec.on?"Cargando":null,ico:ICO.ca,tit:"Batería",sub:"Una vez por semana",d:dc,lim:7,
+    frase:ec.on?"Se está dejando cargando · desconéctala al día siguiente":dc==null?"Todavía no hay cargas registradas.":n2==="bad"?"Toca cargar · última "+cuando(dc).toLowerCase():"Cargada · "+cuando(dc).toLowerCase(),
+    extra:ec.on?"":"Toca el botón cuando conectes la moto. También se activa solo al terminar un recorrido con “Voy a dejar la moto cargando”.",
+    btn:ec.on?null:"Se está dejando cargando",go:function(){regM("carga")},
+    on:ec.on}));
   $("bdgM").hidden=!(n1==="bad"||n2==="bad");
   var L=$("mlista"),box=$("mhist");L.textContent="";
   var MM=S.mant.filter(function(m){return m.tipo==="llantas"||m.tipo==="carga"});
@@ -423,7 +435,7 @@ function openCalib(ll){
 function regM(tipo,psid,psit,onErr){
   if(!needKey(function(){regM(tipo,psid,psit,onErr)}))return;
   var p={tipo:tipo,fe:hoy(),op:lsGet("op",""),psid:psid==null?"":psid,psit:psit==null?"":psit};
-  rpc("guardar_mant",{p:p}).then(function(){closeSheet();msg("avisoM",tipo==="llantas"?"Calibración registrada.":"Carga registrada.");return cargar()}).catch(function(e){if(onErr)onErr(e);else msg("avisoM",errTxt(e),true)});
+  rpc("guardar_mant",{p:p}).then(function(){closeSheet();msg("avisoM",tipo==="llantas"?"Calibración registrada.":"Anotado: la moto se está cargando.");return cargar()}).catch(function(e){if(onErr)onErr(e);else msg("avisoM",errTxt(e),true)});
 }
 
 // ---- borrar con doble toque ----
