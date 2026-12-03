@@ -75,6 +75,28 @@ svg .dot.ok{fill:var(--ac);stroke:var(--ac)}svg .dot.pen{fill:var(--bad);stroke:
 .mini i{width:11px;height:9px;border-radius:2px;background:var(--bd2)}
 .mini i.on{background:var(--ac)}.mini i.on.r{background:var(--bad)}
 .cta.dis{opacity:.85;pointer-events:none;background:var(--ok);color:var(--act);border:1px solid var(--act)}
+.mc{border-left:3px solid var(--ac)}.mc.warn{border-left-color:var(--w)}.mc.bad{border-left-color:var(--bad)}
+.mh{display:flex;align-items:center;gap:12px}
+.ico{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--ok);color:var(--act)}
+.mc.warn .ico{background:var(--wb);color:var(--w)}.mc.bad .ico{background:var(--badbg);color:var(--bad)}
+.mh .tt{flex:1;min-width:0}.mh .tt b{display:block;font-size:16px;font-weight:600}.mh .tt span{font-size:13px;color:var(--mu)}
+.est2{flex:none;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--ok);color:var(--act)}
+.mc.warn .est2{background:var(--wb);color:var(--w)}.mc.bad .est2{background:var(--badbg);color:var(--bad)}
+.fr{font-size:18px;font-weight:600;margin:14px 0 0;line-height:1.3}
+.prog{height:8px;border-radius:99px;background:var(--sf2);overflow:hidden;margin:12px 0 5px}
+.prog i{display:block;height:100%;border-radius:99px;background:var(--ac)}
+.mc.warn .prog i{background:var(--w)}.mc.bad .prog i{background:var(--bad)}
+.pl{display:flex;justify-content:space-between;font-size:12px;color:var(--mu)}
+button.ghost{background:var(--sf2);color:var(--tx);border-color:var(--bd2)}
+.stp{display:flex;gap:8px;align-items:stretch}
+.stp button{flex:none;width:56px;min-height:56px;margin:0;padding:0;font-size:24px;background:var(--sf2);color:var(--tx);border-color:var(--bd2)}
+.stp input{flex:1;min-width:0;text-align:center;font-size:24px;font-weight:600}
+.stt{font-size:13px;margin:6px 0 14px;color:var(--act);min-height:20px}.stt.warn{color:var(--w)}
+details.card summary{cursor:pointer;font-size:15px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:28px}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"▾";color:var(--mu);transition:transform .2s}
+details.card[open] summary::after{transform:rotate(180deg)}
+details.card[open] summary{margin-bottom:12px}
 @keyframes beat{50%{transform:scale(1.18);opacity:.75}}
 svg text{fill:var(--mu);font-size:9px;text-anchor:middle;pointer-events:none;font-family:ui-sans-serif,system-ui,Arial,sans-serif}svg text.n{fill:#06281b;font-weight:700;font-size:10px}
 .chips{display:flex;gap:6px;overflow-x:auto;margin:12px 0;padding-bottom:2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
@@ -122,12 +144,8 @@ svg text{fill:var(--mu);font-size:9px;text-anchor:middle;pointer-events:none;fon
 
 <section class="view" id="v-mant">
 <div id="avisoM"></div>
-<div class="card"><h2>Pendientes</h2><div class="sub">Según el manual del fabricante.</div><div id="alertas"></div></div>
-<div class="card"><h2>Calibración de llantas</h2><div class="sub">Presión recomendada: 42 PSI delantera y 45 PSI posterior.</div>
-<div class="g2"><div><label for="pd">PSI delantera</label><input id="pd" type="number" inputmode="decimal"></div><div><label for="pt">PSI posterior</label><input id="pt" type="number" inputmode="decimal"></div></div>
-<button id="mll">Registrar calibración</button></div>
-<div class="card"><h2>Carga de batería</h2><div class="sub">Si la moto no se usa seguido, cárgala al menos una vez por semana.</div><button id="mca">Registrar carga</button></div>
-<div class="card"><h2>Últimos registros</h2><div id="mlista"></div></div>
+<div id="mcards"></div>
+<details class="card" id="mhist" hidden><summary>Últimos registros</summary><div id="mlista"></div></details>
 </section>
 
 <section class="view" id="v-fallas">
@@ -221,7 +239,7 @@ function chk(lb,on){var l=el("label"),i=el("input");i.type="checkbox";i.checked=
 function alertas(r){var a=[];if(+r.kg>MAXKG)a.push("sobrecarga ("+r.kg+" kg)");if(r.br!=null&&r.br!==""&&+r.br<MINBAT)a.push("batería baja al volver");if(!r.c1)a.push("frenos");if(!r.c2)a.push("luces");if(!r.c3)a.push("llantas");return a}
 var NIV=[[0,"Roja"],[25,"25%"],[50,"50%"],[75,"75%"],[100,"100%"]];
 function nb(v){v=+v;return v<25?0:Math.min(4,Math.floor(v/25))}
-function bl(v){var n=nb(v);return n===0?"roja (menos de 25 %)":NIV[n][1].replace("%"," %")}
+function bl(v){var n=nb(v);return n===0?"roja":NIV[n][1].replace("%"," %")}
 function mini(v){var n=nb(v),w=el("span","mini");for(var i=0;i<5;i++){var b=el("i",i<=n?"on"+(n===0?" r":""):"");w.appendChild(b)}return w}
 function bat(lb,ini){var w=el("div");w.appendChild(el("label",null,lb));var row=el("div","bt"),val=ini==null?null:ini,bs=[];
   NIV.forEach(function(n,i){var b=el("button",null,n[1]);b.type="button";b.onclick=function(){val=n[0];paint()};bs.push(b);row.appendChild(b)});
@@ -288,6 +306,18 @@ function openFalla(sis){
   d.appendChild(bt);openSheet("Falla en "+sisN(sis).toLowerCase(),d);
 }
 
+// ---- Desconectar carga ----
+function desconectada(last){var t=Date.parse(last.created_at)||0;
+  if((lsGet("desc",0)||0)>t)return true;
+  return S.mant.some(function(m){return m.tipo==="desconexion"&&Date.parse(m.created_at)>t})}
+function desconectar(run){
+  if(!needKey(run))return;
+  rpc("guardar_mant",{p:{tipo:"desconexion",fe:hoy(),op:lsGet("op",""),psid:"",psit:""}}).then(function(){msg("avisoI","Moto desconectada. Ya está disponible.");return cargar()})
+  .catch(function(e){
+    if(/tipo/i.test(e&&e.message||"")){lsSet("desc",Date.now());msg("avisoI","Moto desconectada (guardado solo en este celular).");renderAll()}
+    else msg("avisoI",errTxt(e),true)});
+}
+
 // ---- Inicio ----
 function renderHome(){
   var H=$("hero");H.textContent="";
@@ -305,13 +335,13 @@ function renderHome(){
   }else{
     big.appendChild(el("span","st"));big.appendChild(el("span",null,"Disponible"));H.appendChild(big);
     var last=S.rows[0];
-    var carg=last&&last.hr&&last.c4;
+    var carg=last&&last.hr&&last.c4&&!desconectada(last);
     if(carg){big.firstChild.className="st w";big.lastChild.textContent="Cargando";
       var lc=el("div","line");lc.appendChild(el("b",null,last.op||"Sin nombre"));lc.appendChild(document.createTextNode(" la dejó cargando · volvió a las "+hhmm(last.hr)+" del "+fmtF(last.fe)));H.appendChild(lc);
       var lb=el("div","line");lb.appendChild(document.createTextNode("Batería al volver: "));lb.appendChild(mini(last.br));lb.appendChild(document.createTextNode(bl(last.br)));H.appendChild(lb);
       H.appendChild(el("div","note","Se carga toda la noche. Desconéctala al día siguiente."));
       var cb=el("button","cta dis","Se está dejando cargando la moto");H.appendChild(cb);
-      var ds=el("button","sec","Ya la desconecté · Iniciar salida");ds.style.marginTop="10px";ds.onclick=openSalida;H.appendChild(ds);return}
+      var ds=el("button","ghost","Ya la desconecté");ds.onclick=function run(){desconectar(run)};H.appendChild(ds);return}
     if(last){var l=el("div","line");l.appendChild(document.createTextNode("Último recorrido: "));l.appendChild(el("b",null,last.op||"Sin nombre"));l.appendChild(document.createTextNode(", "+fmtF(last.fe)));H.appendChild(l);
       if(last.br!=null){var lb2=el("div","line");lb2.appendChild(document.createTextNode("Batería al volver: "));lb2.appendChild(mini(last.br));lb2.appendChild(document.createTextNode(bl(last.br)));H.appendChild(lb2)}}
     else H.appendChild(el("div","line","Todavía no hay recorridos registrados."));
@@ -320,36 +350,81 @@ function renderHome(){
 }
 
 // ---- Mantenimiento ----
+var ICO={ll:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>',
+ ca:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2"/><path d="M11 9l-2 3h4l-2 3"/></svg>'};
 function dias(f){return f?Math.floor((new Date(hoy()+"T00:00:00")-new Date(f+"T00:00:00"))/864e5):null}
 function nivel(d,amar,rojo){return d==null||d>rojo?"bad":d>=amar?"warn":""}
+function cuando(d){return d==null?"Sin registro":d<=0?"Hoy":d==1?"Ayer":"Hace "+d+" días"}
+function tarjeta(o){
+  var c=el("div","card mc "+o.n),h=el("div","mh"),ic=el("div","ico");ic.innerHTML=o.ico;h.appendChild(ic);
+  var t=el("div","tt");t.appendChild(el("b",null,o.tit));t.appendChild(el("span",null,o.sub));h.appendChild(t);
+  h.appendChild(el("span","est2",o.n==="bad"?"Vencido":o.n==="warn"?"Por vencer":"Al día"));c.appendChild(h);
+  c.appendChild(el("div","fr",o.frase));
+  var pr=el("div","prog"),bar=el("i");bar.style.width=(o.d==null?100:Math.max(4,Math.min(100,Math.round(o.d/o.lim*100))))+"%";pr.appendChild(bar);c.appendChild(pr);
+  var pl=el("div","pl");pl.appendChild(el("span",null,o.d==null?"Sin registro":"Día "+Math.min(o.d,o.lim)+" de "+o.lim));pl.appendChild(el("span",null,o.d==null?"":(o.d>=o.lim?"Pasó el plazo":"Faltan "+(o.lim-o.d)+" d")));c.appendChild(pl);
+  if(o.extra)c.appendChild(el("div","note",o.extra));
+  var b=el("button",o.n==="bad"||o.n==="warn"?null:"ghost",o.btn);b.onclick=o.go;c.appendChild(b);
+  return c;
+}
 function renderM(){
-  var ll=null,ca=null;
-  S.mant.forEach(function(m){if(m.tipo==="llantas"&&(!ll||m.fe>ll.fe))ll=m;if(m.tipo==="carga"&&(!ca||m.fe>ca))ca=m.fe});
-  S.rows.forEach(function(r){if(r.c4&&(!ca||r.fe>ca))ca=r.fe});
+  var ll=null,ca=null,caAuto=false;
+  S.mant.forEach(function(m){if(m.tipo==="llantas"&&(!ll||m.fe>ll.fe))ll=m;if(m.tipo==="carga"&&(!ca||m.fe>ca)){ca=m.fe;caAuto=false}});
+  S.rows.forEach(function(r){if(r.c4&&(!ca||r.fe>ca)){ca=r.fe;caAuto=true}});
   var dl=ll?dias(ll.fe):null,dc=dias(ca);S.dl=dl;S.dc=dc;
-  var A=$("alertas");A.textContent="";
-  var psi=ll&&((ll.psid!=null&&Math.abs(ll.psid-42)>3)||(ll.psit!=null&&Math.abs(ll.psit-45)>3))?" · última medición fuera de rango ("+ll.psid+"/"+ll.psit+" PSI)":"";
   var n1=nivel(dl,25,30),n2=nivel(dc,5,7);
-  [["Calibrar llantas (cada mes)",(dl==null?"Sin calibración registrada":"Última calibración hace "+dl+" día"+(dl==1?"":"s"))+psi,n1],["Cargar la batería (cada semana)",dc==null?"Sin carga registrada":"Última carga hace "+dc+" día"+(dc==1?"":"s"),n2]].forEach(function(a){
-    var d=el("div","al "+a[2]),l=el("div");l.appendChild(el("b",null,a[0]));l.appendChild(el("span",null,a[1]));d.appendChild(l);
-    d.appendChild(el("span",null,a[2]==="bad"?"Vencido":a[2]==="warn"?"Por vencer":"Al día"));A.appendChild(d);
-  });
-  var bm=$("bdgM");bm.hidden=!(n1==="bad"||n2==="bad");
-  var L=$("mlista");L.textContent="";
-  if(!S.mant.length){L.appendChild(el("div","meta","Todavía no hay registros de mantenimiento."));return}
-  S.mant.slice(0,8).forEach(function(m){
+  var fuera=ll&&((ll.psid!=null&&Math.abs(ll.psid-42)>3)||(ll.psit!=null&&Math.abs(ll.psit-45)>3));
+  var M=$("mcards");M.textContent="";
+  M.appendChild(tarjeta({n:fuera&&!n1?"warn":n1,ico:ICO.ll,tit:"Llantas",sub:"Cada mes · 42 / 45 PSI",d:dl,lim:30,
+    frase:dl==null?"Todavía no hay calibración. Toca calibrar.":n1==="bad"?"Toca calibrar · "+cuando(dl).toLowerCase():"Calibradas · "+cuando(dl).toLowerCase(),
+    extra:fuera?"La última medición quedó fuera de rango ("+ll.psid+" / "+ll.psit+" PSI).":"",
+    btn:"Calibrar ahora",go:function(){openCalib(ll)}}));
+  M.appendChild(tarjeta({n:n2,ico:ICO.ca,tit:"Batería",sub:"Una vez por semana",d:dc,lim:7,
+    frase:dc==null?"Todavía no hay cargas registradas.":n2==="bad"?"Toca cargar · última "+cuando(dc).toLowerCase():"Cargada · "+cuando(dc).toLowerCase(),
+    extra:"Si marcas “Voy a dejar la moto cargando” al terminar un recorrido, la carga se cuenta sola."+(caAuto&&dc!=null?" La última se registró así.":""),
+    btn:"Registrar carga",go:function(){regM("carga")}}));
+  $("bdgM").hidden=!(n1==="bad"||n2==="bad");
+  var L=$("mlista"),box=$("mhist");L.textContent="";
+  var MM=S.mant.filter(function(m){return m.tipo==="llantas"||m.tipo==="carga"});
+  box.hidden=!MM.length;
+  MM.slice(0,8).forEach(function(m){
     var it=el("div","item"),h=el("div","ih");h.appendChild(el("span",null,m.tipo==="llantas"?"Calibración de llantas":"Carga de batería"));h.appendChild(el("span",null,fmtF(m.fe)));it.appendChild(h);
     var x=[];if(m.tipo==="llantas"&&(m.psid!=null||m.psit!=null))x.push((m.psid!=null?m.psid:"--")+" / "+(m.psit!=null?m.psit:"--")+" PSI");if(m.op)x.push(m.op);
     if(x.length)it.appendChild(el("div","meta",x.join(" · ")));
     var d=delBtn("mant",m.id,renderM,"avisoM");d.style.marginTop="6px";it.appendChild(d);L.appendChild(it);
   });
 }
-function regM(tipo){
-  var p={tipo:tipo,fe:hoy(),op:lsGet("op",""),psid:tipo==="llantas"?$("pd").value:"",psit:tipo==="llantas"?$("pt").value:""};
-  rpc("guardar_mant",{p:p}).then(function(){$("pd").value=$("pt").value="";msg("avisoM",tipo==="llantas"?"Calibración registrada.":"Carga registrada.");return cargar()}).catch(function(e){msg("avisoM",errTxt(e),true)});
+function stepper(lb,def,tgt){
+  var w=el("div");w.appendChild(el("label",null,lb));
+  var row=el("div","stp"),mn=el("button",null,"−"),pl=el("button",null,"+"),i=el("input"),st=el("div","stt");
+  mn.type=pl.type="button";i.type="number";i.inputMode="numeric";i.min=0;i.max=99;i.value=def;
+  function upd(){var v=parseFloat(i.value);if(isNaN(v)){st.className="stt warn";st.textContent="Escribe la presión que mediste.";return}
+    var d=Math.round((v-tgt)*10)/10;
+    if(Math.abs(d)<=3){st.className="stt";st.textContent=d===0?"Perfecta":"Dentro de rango"}
+    else if(d<0){st.className="stt warn";st.textContent="Baja · faltan "+(-d)+" PSI, infla"}
+    else{st.className="stt warn";st.textContent="Alta · sobran "+d+" PSI, suelta aire"}}
+  mn.onclick=function(){i.value=Math.max(0,(parseFloat(i.value)||tgt)-1);upd()};
+  pl.onclick=function(){i.value=Math.min(99,(parseFloat(i.value)||tgt)+1);upd()};
+  i.oninput=upd;row.appendChild(mn);row.appendChild(i);row.appendChild(pl);w.appendChild(row);w.appendChild(st);upd();
+  return {w:w,get:function(){return i.value}};
 }
-$("mll").onclick=function run(){if(!needKey(run))return;regM("llantas")};
-$("mca").onclick=function run(){if(!needKey(run))return;regM("carga")};
+function openCalib(ll){
+  var d=el("div"),mm=el("div");
+  d.appendChild(el("div","sub","Mide con el medidor e ingresa la presión. Ideal: 42 PSI delante y 45 PSI atrás."));
+  var a=stepper("PSI delantera (ideal 42)",42,42),b=stepper("PSI posterior (ideal 45)",45,45);
+  d.appendChild(a.w);d.appendChild(b.w);d.appendChild(mm);
+  var bt=el("button",null,"Guardar calibración");
+  bt.onclick=function run(){
+    if(a.get()===""||b.get()===""){mm.textContent="";mm.appendChild(el("div","msg bad","Completa las dos presiones."));return}
+    if(!needKey(run))return;
+    regM("llantas",a.get(),b.get(),function(e){mm.textContent="";mm.appendChild(el("div","msg bad",errTxt(e)))});
+  };
+  d.appendChild(bt);openSheet("Calibrar llantas",d);
+}
+function regM(tipo,psid,psit,onErr){
+  if(!needKey(function(){regM(tipo,psid,psit,onErr)}))return;
+  var p={tipo:tipo,fe:hoy(),op:lsGet("op",""),psid:psid==null?"":psid,psit:psit==null?"":psit};
+  rpc("guardar_mant",{p:p}).then(function(){closeSheet();msg("avisoM",tipo==="llantas"?"Calibración registrada.":"Carga registrada.");return cargar()}).catch(function(e){if(onErr)onErr(e);else msg("avisoM",errTxt(e),true)});
+}
 
 // ---- borrar con doble toque ----
 function delBtn(tabla,id,rr,aviso){
